@@ -89,12 +89,6 @@ an XPath query, it carries an id; a violation is reported under that id.
         <property name="format" value="^ {4,}(?:(?:public|private|protected|static|final|abstract|sealed|non-sealed) )*(?:class|interface) [^{;]*\{\n(?!\n|[ \t]*\})"/>
         <property name="message" value="A nested class or interface body must start with an empty line."/>
     </module>
-    <!-- A closing brace on its own line is followed by an empty line, or by another closing brace. -->
-    <module name="RegexpMultiline">
-        <property name="id" value="EmptyLineAfterBlock"/>
-        <property name="format" value="^[ \t]*\}\n[ \t]*(?!case\b|default\b)[^\s}]"/>
-        <property name="message" value="A closing brace on its own line must be followed by an empty line or another closing brace."/>
-    </module>
     <!-- javax.annotation's @Nullable and @Nonnull come before @Override. -->
     <module name="RegexpMultiline">
         <property name="id" value="NullabilityAnnotationBeforeOverride"/>
@@ -319,6 +313,13 @@ an XPath query, it carries an id; a violation is reported under that id.
             ======================================================================
         -->
 
+        <!--
+            A closing brace on its own line is followed by an empty line, another closing brace, a
+            case label, or a chained call. A brace inside a string or text block is not a block's.
+        -->
+        <module name="com.kolich.checkstyle.EmptyLineAfterBlockCheck">
+            <property name="id" value="EmptyLineAfterBlock"/>
+        </module>
         <!-- No empty line directly after a block's opening brace or before its closing brace. -->
         <module name="com.kolich.checkstyle.UnpaddedBlockCheck">
             <property name="id" value="UnpaddedBlock"/>

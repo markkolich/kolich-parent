@@ -11,7 +11,7 @@ with the measurements behind each rule and a table of which check enforces what.
 * `kolich-build-config`: a JAR holding the Checkstyle configuration, its import-control file
   (which layer of an application may import which), suppressions and license header, the PMD
   ruleset, and the versions-maven-plugin rules. The plugins load these from their classpath. It
-  also holds nine Checkstyle checks of its own (package `com.kolich.checkstyle`, built for Java
+  also holds ten Checkstyle checks of its own (package `com.kolich.checkstyle`, built for Java
   21 against the same Checkstyle the plugin uses), which `mvn clean install` unit-tests.
 
 ## Usage

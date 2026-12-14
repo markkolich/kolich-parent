@@ -357,7 +357,8 @@ earlier).
   of control statements. A comment counts as content, so an empty line may separate the last
   statement from a trailing comment. *checked*
 - **A block is followed by a blank line.** After the closing brace of an `if`, a loop or a
-  `try`, the next statement starts a new paragraph (196 of 206 after `if`). *checked*
+  `try`, the next statement starts a new paragraph (196 of 206 after `if`). Another closing
+  brace, a `case` label or a chained `.call()` may follow directly. *checked*
 - **Short paragraphs.** Statements between blank lines: 1.7 on average, three or fewer in
   90% of cases. A variable is declared, a blank line follows, the next thing happens. *habit*
 - **A paragraph does one thing.** Its long paragraphs are all runs of one kind of statement: a
@@ -482,10 +483,10 @@ Both tools run in `prepare-package` and fail the build on any violation. Their r
 
 - `kolich/checkstyle/config.xml`, with `kolich/checkstyle/import-control.xml` for the
   layering between packages.
-- Nine Checkstyle checks of its own, in the package `com.kolich.checkstyle`, for what a
-  regular expression or an XPath query cannot express: `UnpaddedBlock`, `ReturnParagraph`,
-  `ParagraphLength`, `ChainedCallWrap`, `PreconditionParagraph`, `NullableReturn`,
-  `PrivateMethodsLast`, `StaticImportHelpers` and `CommentCapital`. Each has unit tests that
+- Ten Checkstyle checks of its own, in the package `com.kolich.checkstyle`, for what a
+  regular expression or an XPath query cannot express: `UnpaddedBlock`, `EmptyLineAfterBlock`,
+  `ReturnParagraph`, `ParagraphLength`, `ChainedCallWrap`, `PreconditionParagraph`,
+  `NullableReturn`, `PrivateMethodsLast`, `StaticImportHelpers` and `CommentCapital`. Each has unit tests that
   run it over an input file marking the lines it must report.
 - `kolich/pmd/ruleset.xml`.
 
@@ -556,10 +557,11 @@ and `ShortVariable` rejects `id`.
 
 ### Limits
 
-- **The checks written as regular expressions see text, not syntax.** `EmptyLineAfterBlock`
-  would object to a closing brace followed directly by a chained `.call()` on the next line.
-  The four checks in `com.kolich.checkstyle` work on the syntax tree and do not have this
-  problem.
+- **The checks written as regular expressions see text, not syntax**, so a line inside a text
+  block could match one as if it were code. None does in any of the code these rules were
+  measured on. `EmptyLineAfterBlock`, the one that did (on JSON in a test), is a check of its own
+  since 1.4.1, works on the syntax tree, and ignores strings and text blocks; it also lets a
+  chained `.call()` follow a closing brace directly.
 - **The layering check assumes the layout described under [Packages](#packages)**: a
   single-word root package with the layers directly beneath it. A project laid out
   differently is simply not checked.
