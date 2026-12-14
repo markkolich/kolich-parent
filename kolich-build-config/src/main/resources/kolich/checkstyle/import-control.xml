@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!DOCTYPE import-control PUBLIC "-//Checkstyle//DTD ImportControl Configuration 1.4//EN" "https://checkstyle.org/dtds/import_control_1_4.dtd">
+<import-control pkg="[a-z]+" regex="true" strategyOnMismatch="allowed">
+    <subpackage name="exceptions">
+        <disallow pkg="[a-z]+\.(components|controllers|mappers|entities|util)(\..*)?" regex="true"/>
+    </subpackage>
+    <subpackage name="util">
+        <disallow pkg="[a-z]+\.(components|controllers|mappers)(\..*)?" regex="true"/>
+    </subpackage>
+    <subpackage name="entities">
+        <disallow pkg="[a-z]+\.(controllers|mappers)(\..*)?" regex="true"/>
+    </subpackage>
+    <subpackage name="components">
+        <disallow pkg="[a-z]+\.(controllers|mappers)(\..*)?" regex="true"/>
+    </subpackage>
+    <subpackage name="mappers">
+        <disallow pkg="[a-z]+\.controllers(\..*)?" regex="true"/>
+    </subpackage>
+    <subpackage name="controllers">
+        <disallow pkg="[a-z]+\.mappers(\..*)?" regex="true"/>
+    </subpackage>
+</import-control>

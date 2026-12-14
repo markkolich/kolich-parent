@@ -3,11 +3,16 @@
 A parent POM for Java applications: the versions of the libraries they share, and the Checkstyle and
 PMD configuration they're checked with.
 
+The code style those two tools enforce is written down in [CODESTYLE.md](CODESTYLE.md), together
+with the measurements behind each rule and a table of which check enforces what.
+
 * `kolich-parent` (this POM): library versions in `<dependencyManagement>`, and Checkstyle and PMD
   in `<pluginManagement>`.
-* `kolich-build-config`: a JAR holding the Checkstyle configuration, suppressions and license
-  header, the PMD ruleset, and the versions-maven-plugin rules. The plugins load these from their
-  classpath.
+* `kolich-build-config`: a JAR holding the Checkstyle configuration, its import-control file
+  (which layer of an application may import which), suppressions and license header, the PMD
+  ruleset, and the versions-maven-plugin rules. The plugins load these from their classpath. It
+  also holds nine Checkstyle checks of its own (package `com.kolich.checkstyle`, built for Java
+  21 against the same Checkstyle the plugin uses), which `mvn clean install` unit-tests.
 
 ## Usage
 
@@ -17,7 +22,7 @@ PMD configuration they're checked with.
    <parent>
        <groupId>com.kolich</groupId>
        <artifactId>kolich-parent</artifactId>
-       <version>1.0.0</version>
+       <version>1.4.0</version>
    </parent>
    ```
 
@@ -34,7 +39,8 @@ PMD configuration they're checked with.
    managed one, override its property, e.g. `<guava.version>`.
 
 3. Turn on Checkstyle, PMD and the duplicate class/resource check by declaring the plugins. All
-   three run in `prepare-package` and fail the build on any violation:
+   three run in `prepare-package` and fail the build on any violation. What Checkstyle and PMD
+   look for is described in [CODESTYLE.md](CODESTYLE.md):
 
    ```xml
    <build>

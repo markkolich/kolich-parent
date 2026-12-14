@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.kolich</groupId>
         <artifactId>kolich-parent</artifactId>
-        <version>1.3.4</version>
+        <version>1.4.0-SNAPSHOT</version>
     </parent>
 
     <artifactId>kolich-build-config</artifactId>
@@ -14,11 +14,61 @@
 
     <name>kolich-build-config</name>
     <description>
-        The Checkstyle and PMD configuration kolich-parent runs those plugins with, on their classpath.
+        The Checkstyle and PMD configuration kolich-parent runs those plugins with, on their classpath,
+        and the custom Checkstyle checks that configuration uses.
     </description>
+
+    <dependencies>
+        <!--
+            Provided: the checks run inside the maven-checkstyle-plugin, which brings this same
+            Checkstyle (checkstyle.version in kolich-parent). The JAR adds no dependencies of its own.
+        -->
+        <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>${checkstyle.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.google.code.findbugs</groupId>
+            <artifactId>jsr305</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- Tests only: the checks themselves use nothing but the JDK and Checkstyle. -->
+        <dependency>
+            <groupId>com.google.guava</groupId>
+            <artifactId>guava</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 
     <build>
         <plugins>
+            <!--
+                Built for the oldest JDK a build may run on (project.java-build.version), not for
+                project.java-release.version: the checks run inside Checkstyle on the build's JDK.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <release>21</release>
+                    <encoding>UTF-8</encoding>
+                    <compilerArgs>
+                        <arg>-Xlint:all</arg>
+                        <arg>-Xlint:-processing</arg>
+                        <arg>-Werror</arg>
+                    </compilerArgs>
+                    <showWarnings>true</showWarnings>
+                    <showDeprecation>true</showDeprecation>
+                </configuration>
+            </plugin>
             <!-- Lays out dist/kolich-build-config/${project.version} next to kolich-parent's. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
