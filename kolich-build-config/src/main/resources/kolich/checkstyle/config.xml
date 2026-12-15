@@ -624,13 +624,14 @@ an XPath query, it carries an id; a violation is reported under that id.
             <message key="matchxpath.match" value="A precondition must carry a message, e.g. checkNotNull(resource, &quot;Resource cannot be null.&quot;)."/>
         </module>
         <!--
-            A precondition's message is a sentence that ends in a full stop, "Path cannot be null.",
-            or a label that ends in the value, "Payload must be URL path safe: %s".
+            A precondition's message ends in punctuation, "Path cannot be null." or "Context not
+            initialized?", or in the value, "Payload must be URL path safe: %s". \p{P} is any Unicode
+            punctuation, so a closing bracket or quote counts too.
         -->
         <module name="MatchXpath">
             <property name="id" value="PreconditionMessageEnding"/>
-            <property name="query" value="//METHOD_CALL[./IDENT[@text='checkNotNull' or @text='checkState' or @text='checkArgument']]/ELIST/EXPR[2]/STRING_LITERAL[not(matches(@text,'(\.|: %s)$'))]"/>
-            <message key="matchxpath.match" value="End a precondition message in a full stop, or in &quot;: %s&quot; for the value."/>
+            <property name="query" value="//METHOD_CALL[./IDENT[@text='checkNotNull' or @text='checkState' or @text='checkArgument']]/ELIST/EXPR[2]/STRING_LITERAL[not(matches(@text,'(\p{P}|: %s)$'))]"/>
+            <message key="matchxpath.match" value="End a precondition message in punctuation, or in &quot;: %s&quot; for the value."/>
         </module>
         <module name="CatchParameterName">
             <property name="format" value="^[ef_]$"/>

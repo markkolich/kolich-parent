@@ -357,9 +357,10 @@ public FoobarResponse getFoobar(
 
 - **Arguments are checked at the top of the method with `checkNotNull`**, statically
   imported from Guava, never qualified and never `Objects.requireNonNull`. Every call carries a
-  message, and the message reads `"<Thing> cannot be null."`. *static import and message
-  checked. `Objects.requireNonNull` is not forbidden, because a library without Guava has
-  nothing else*
+  message, and the message reads `"<Thing> cannot be null."`. A message ends in punctuation
+  (`.`, `?`, `!` or a closing bracket), or in `": %s"` when it ends with the value. *static
+  import, message and ending checked. `Objects.requireNonNull` is not forbidden, because a
+  library without Guava has nothing else*
 - **Each precondition has one job.** `checkNotNull` checks that an argument is there,
   `checkArgument` that an argument's value is allowed (`maxRetries > 0`), and `checkState` that
   an object's own fields are, most often in a builder's `build()`. *habit*
@@ -661,7 +662,7 @@ marked (PMD) are PMD rules.
 | Order inside a type | `DeclarationOrder`, `ConstructorsDeclarationGrouping`, `FieldDeclarationsShouldBeAtStartOfClass` (PMD), `PrivateMethodsLast` |
 | Fields assigned in the constructor | `InstanceFieldAssignedInConstructor` |
 | Everything is `final`; types written out | `FinalParameters`, `FinalParametersWithoutBody`, `FinalLocalVariable`, `NoVar` |
-| Preconditions | `StaticImportPreconditions`, `PreconditionMessage`, `PreconditionParagraph` |
+| Preconditions | `StaticImportPreconditions`, `PreconditionMessage`, `PreconditionMessageEnding`, `PreconditionParagraph` |
 | `null` and `equals` | `NullableReturn`, `NullOnTheRight`, `EqualsAvoidNull`, `ConstantOnTheLeftOfEquals`, `LiteralsFirstInComparisons` (PMD) |
 | Conditional expressions | `NoNestedTernary`, `ConditionalWrap` |
 | Size and nesting | `MethodLength`, `ParameterNumber`, `ConstructorParameterNumber`, `CyclomaticComplexity`, `NestedIfDepth`, `NestedTryDepth`, `NestedForDepth`, `BooleanExpressionComplexity`, `AnonInnerLength`, `FileLength` |
