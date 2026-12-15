@@ -30,11 +30,40 @@ public final class InputChainedCallWrap {
                 .trim().strip(); // violation
     }
 
-    public void aCallAfterALambdaBlock() {
+    public void aCallMayFollowTheBraceOfALambdaBlock() {
         final String foobar = future_.toCompletableFuture()
                 .exceptionally(t -> {
                     return null;
-                }).join(); // violation
+                }).join();
+    }
+
+    public void aCallMayFollowTheBraceOfAnAnonymousClass() {
+        final Foobar foobar = foobarManager_
+                .getFoobar(Futures.wrap(new Callback() {
+                    @Override
+                    public void onFoobar() {
+                    }
+                })).join();
+    }
+
+    public void aSecondCallAfterALambdaBlockNeedsItsOwnLine() {
+        final String foobar = future_.toCompletableFuture()
+                .exceptionally(t -> {
+                    return null;
+                }).join().strip(); // violation
+    }
+
+    public void aChainThatWrapsOnlyInsideALambdaIsNotBroken() {
+        final String foobar = future_.exceptionally(t -> {
+            return null;
+        }).join().strip();
+    }
+
+    public void aCallAfterAnArgumentIsNotAfterABlock() {
+        final String foobar = foobarList_.stream()
+                .map(String::trim)
+                .reduce("", (a,
+                        b) -> a + b).strip(); // violation
     }
 
     public void aBuilderWithOneCallPerLineIsFine() {

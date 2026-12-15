@@ -28,18 +28,24 @@ package com.kolich.checkstyle;
 
 import com.google.common.collect.ImmutableList;
 import com.puppycrawl.tools.checkstyle.Checker;
+import com.puppycrawl.tools.checkstyle.ConfigurationLoader;
 import com.puppycrawl.tools.checkstyle.DefaultConfiguration;
+import com.puppycrawl.tools.checkstyle.PropertiesExpander;
 import com.puppycrawl.tools.checkstyle.TreeWalker;
 import com.puppycrawl.tools.checkstyle.api.AuditEvent;
 import com.puppycrawl.tools.checkstyle.api.AuditListener;
+import com.puppycrawl.tools.checkstyle.api.Configuration;
 
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -53,6 +59,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * or after it. The last two are for a violation reported on an empty line, which cannot carry a
  * comment of its own. The inputs live in src/test/resources, beside this package, so that they
  * are parsed by the check but never compiled.
+ *
+ * <p>A rule that config.xml writes as an XPath query or a regular expression, rather than as a
+ * check class of its own, is tested the same way: {@link #configFromConfigXml} takes it from
+ * config.xml by its id.
  */
 public abstract class AbstractCheckTest {
 
@@ -62,6 +72,13 @@ public abstract class AbstractCheckTest {
     private static final String BELOW = "below";
 
     private static final String UTF_8 = StandardCharsets.UTF_8.name();
+
+    private static final String CONFIG_XML_PATH = "/kolich/checkstyle/config.xml";
+    private static final String ID_PROP = "id";
+
+    // Set by the maven-checkstyle-plugin in a build; a rule taken out of config.xml never reads them.
+    private static final String SUPPRESSIONS_FILE_PROP = "checkstyle.suppressions.file";
+    private static final String HEADER_FILE_PROP = "checkstyle.header.file";
 
     /**
      * A configuration for the given check with no properties set, so that it runs on its
@@ -73,11 +90,39 @@ public abstract class AbstractCheckTest {
     }
 
     /**
+     * The module in config.xml that carries the given id, exactly as the build configures it, so
+     * that a rule written there as an XPath query or a regular expression is tested as written.
+     */
+    protected final Configuration configFromConfigXml(
+            final String id) throws Exception {
+        final Properties properties = new Properties();
+        properties.setProperty(SUPPRESSIONS_FILE_PROP, SUPPRESSIONS_FILE_PROP);
+        properties.setProperty(HEADER_FILE_PROP, HEADER_FILE_PROP);
+
+        final Configuration checker = loadConfigXml(properties);
+        final List<Configuration> modules = Arrays.stream(checker.getChildren())
+                .flatMap(c -> Stream.concat(Stream.of(c), Arrays.stream(c.getChildren())))
+                .collect(ImmutableList.toImmutableList());
+        final ImmutableList.Builder<Configuration> matches = ImmutableList.builder();
+        for (final Configuration module : modules) {
+            if (hasId(module, id)) {
+                matches.add(module);
+            }
+        }
+
+        final List<Configuration> found = matches.build();
+        assertEquals(1, found.size(), "Modules in config.xml with id: " + id);
+
+        return found.get(0);
+    }
+
+    /**
      * Asserts that the configured check reports exactly the lines the input marks, and that every
-     * message it reports was found in messages.properties.
+     * message it reports was found in messages.properties, or in config.xml for a rule taken from
+     * there.
      */
     protected final void assertReportsMarkedLines(
-            final DefaultConfiguration checkConfig,
+            final Configuration checkConfig,
             final String input) throws Exception {
         final Path path = inputPath(input);
         final List<AuditEvent> events = runCheck(checkConfig, path);
@@ -94,7 +139,19 @@ public abstract class AbstractCheckTest {
         }
     }
 
-    private static Path inputPath(
+    /**
+     * The whole of config.xml, the Checker at its root, with its properties expanded from the
+     * given ones.
+     */
+    protected static Configuration loadConfigXml(
+            final Properties properties) throws Exception {
+        final URL configXml = AbstractCheckTest.class.getResource(CONFIG_XML_PATH);
+        assertNotNull(configXml, "No configuration at: " + CONFIG_XML_PATH);
+
+        return ConfigurationLoader.loadConfiguration(configXml.toString(), new PropertiesExpander(properties));
+    }
+
+    protected static Path inputPath(
             final String input) throws Exception {
         final URL resource = AbstractCheckTest.class.getResource(input);
         assertNotNull(resource, "No input named: " + input);
@@ -102,14 +159,13 @@ public abstract class AbstractCheckTest {
         return Path.of(resource.toURI());
     }
 
-    private static List<AuditEvent> runCheck(
-            final DefaultConfiguration checkConfig,
+    /**
+     * Every violation that the given configuration, a Checker at its root, reports for the input.
+     * Fails if a check throws instead.
+     */
+    protected static List<AuditEvent> audit(
+            final Configuration root,
             final Path input) throws Exception {
-        final DefaultConfiguration treeWalker = new DefaultConfiguration(TreeWalker.class.getName());
-        treeWalker.addChild(checkConfig);
-        final DefaultConfiguration root = new DefaultConfiguration(Checker.class.getSimpleName());
-        root.addChild(treeWalker);
-
         final Checker checker = new Checker();
         checker.setModuleClassLoader(AbstractCheckTest.class.getClassLoader());
         checker.setCharset(UTF_8);
@@ -161,6 +217,24 @@ public abstract class AbstractCheckTest {
         assertEquals(ImmutableList.of(), failures.build(), "The check threw while auditing " + input);
 
         return events.build();
+    }
+
+    private static boolean hasId(
+            final Configuration module,
+            final String id) throws Exception {
+        return ImmutableList.copyOf(module.getPropertyNames()).contains(ID_PROP)
+                && id.equals(module.getProperty(ID_PROP));
+    }
+
+    private static List<AuditEvent> runCheck(
+            final Configuration checkConfig,
+            final Path input) throws Exception {
+        final DefaultConfiguration treeWalker = new DefaultConfiguration(TreeWalker.class.getName());
+        treeWalker.addChild(checkConfig);
+        final DefaultConfiguration root = new DefaultConfiguration(Checker.class.getSimpleName());
+        root.addChild(treeWalker);
+
+        return audit(root, input);
     }
 
     private static List<Integer> markedLines(

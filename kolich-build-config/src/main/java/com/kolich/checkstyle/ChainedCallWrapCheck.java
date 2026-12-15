@@ -30,6 +30,8 @@ import com.puppycrawl.tools.checkstyle.api.AbstractCheck;
 import com.puppycrawl.tools.checkstyle.api.DetailAST;
 import com.puppycrawl.tools.checkstyle.api.TokenTypes;
 
+import java.util.regex.Pattern;
+
 /**
  * Once a chain of method calls is broken across lines, every call after the first starts a line
  * of its own, with its dot leading. For example:
@@ -44,6 +46,10 @@ import com.puppycrawl.tools.checkstyle.api.TokenTypes;
  * {@code credentialFile.getCredentials().stream()}; it is from the first dot that starts a line
  * onwards that every call needs a line of its own. A chain that wraps only inside an argument
  * list is not broken, and the calls inside an argument form a chain of their own.
+ *
+ * <p>A call may follow the closing brace of a lambda or anonymous class it is chained to, as in
+ * {@code }).join()}: the brace ends the line before it, so the call is as good as on a line of its
+ * own. A call after that one needs a line of its own again.
  */
 public final class ChainedCallWrapCheck extends AbstractCheck {
 
@@ -51,6 +57,9 @@ public final class ChainedCallWrapCheck extends AbstractCheck {
      * Message key for a call that shares its line with the call before it in a broken chain.
      */
     public static final String MSG_KEY = "chained.call.wrap";
+
+    // What may come before a dot that follows a block: its closing brace, and closing parentheses.
+    private static final Pattern AFTER_A_BLOCK = Pattern.compile("\\s*}[)}]*");
 
     private String[] lines_;
 
@@ -85,7 +94,7 @@ public final class ChainedCallWrapCheck extends AbstractCheck {
 
         for (DetailAST link = ast; isQualifiedCall(link); link = receiver(link)) {
             final DetailAST dot = link.getFirstChild();
-            if (!startsLine(dot) && isBrokenBefore(link)) {
+            if (!startsLine(dot) && !followsABlock(dot) && isBrokenBefore(link)) {
                 log(dot, MSG_KEY);
             }
         }
@@ -113,6 +122,17 @@ public final class ChainedCallWrapCheck extends AbstractCheck {
         final String line = lines_[token.getLineNo() - 1];
 
         return line.substring(0, Math.min(token.getColumnNo(), line.length())).isBlank();
+    }
+
+    /**
+     * Whether the given token comes right after the closing brace of a block, with only closing
+     * parentheses between them and nothing before the brace on its line.
+     */
+    private boolean followsABlock(
+            final DetailAST token) {
+        final String line = lines_[token.getLineNo() - 1];
+
+        return AFTER_A_BLOCK.matcher(line.substring(0, Math.min(token.getColumnNo(), line.length()))).matches();
     }
 
     /**

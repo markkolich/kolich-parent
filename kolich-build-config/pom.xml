@@ -6,7 +6,7 @@
     <parent>
         <groupId>com.kolich</groupId>
         <artifactId>kolich-parent</artifactId>
-        <version>1.4.2-SNAPSHOT</version>
+        <version>1.4.3-SNAPSHOT</version>
     </parent>
 
     <artifactId>kolich-build-config</artifactId>
@@ -46,10 +46,61 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- The same PMD the maven-pmd-plugin runs, to test kolich/pmd/ruleset.xml against. -->
+        <dependency>
+            <groupId>net.sourceforge.pmd</groupId>
+            <artifactId>pmd-java</artifactId>
+            <version>${maven-pmd-plugin.pmd.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <!--
+                Checkstyle needs Saxon 13 and PMD needs Saxon 12, and one classpath can only hold one
+                of them. The default execution tests the Checkstyle rules, with Saxon 13. A second one
+                tests the PMD ruleset (com.kolich.pmd), with Checkstyle and its Saxon swapped for the
+                Saxon this PMD is built against: saxon.version in the pom of net.sourceforge.pmd:pmd at
+                maven-pmd-plugin.pmd.version. Check it when that version changes.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludes>
+                                <exclude>com/kolich/pmd/**</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>pmd-ruleset-test</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>com/kolich/pmd/**/*Test.java</include>
+                            </includes>
+                            <classpathDependencyExcludes>
+                                <classpathDependencyExclude>com.puppycrawl.tools:checkstyle</classpathDependencyExclude>
+                                <classpathDependencyExclude>net.sf.saxon:Saxon-HE</classpathDependencyExclude>
+                                <classpathDependencyExclude>org.xmlresolver:xmlresolver</classpathDependencyExclude>
+                            </classpathDependencyExcludes>
+                            <additionalClasspathDependencies>
+                                <additionalClasspathDependency>
+                                    <groupId>net.sf.saxon</groupId>
+                                    <artifactId>Saxon-HE</artifactId>
+                                    <version>12.10</version>
+                                </additionalClasspathDependency>
+                            </additionalClasspathDependencies>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <!--
                 Built for the oldest JDK a build may run on (project.java-build.version), not for
                 project.java-release.version: the checks run inside Checkstyle on the build's JDK.

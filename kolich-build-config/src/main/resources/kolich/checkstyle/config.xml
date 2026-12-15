@@ -111,7 +111,12 @@ an XPath query, it carries an id; a violation is reported under that id.
             <property name="allowByTailComment" value="true"/>
             <property name="allowNonPrintableEscapes" value="true"/>
         </module>
-        <!--module name="AvoidStarImport"/-->
+        <!-- A star import is allowed for a package, never for a class's static members. -->
+        <module name="AvoidStarImport">
+            <property name="id" value="NoStaticStarImport"/>
+            <property name="allowClassImports" value="true"/>
+            <property name="allowStaticMemberImports" value="false"/>
+        </module>
         <module name="OneTopLevelClass"/>
         <module name="NoLineWrap"/>
         <module name="EmptyBlock">
@@ -456,6 +461,113 @@ an XPath query, it carries an id; a violation is reported under that id.
 
         <!--
             ======================================================================
+            Builders and entities.
+            ======================================================================
+        -->
+
+        <!-- A builder's setters are named set..., never with... or anything else. -->
+        <module name="MatchXpath">
+            <property name="id" value="BuilderSetterName"/>
+            <property name="query" value="//CLASS_DEF[./IDENT[@text='Builder']]/OBJBLOCK/METHOD_DEF[not(./MODIFIERS/LITERAL_STATIC)][./TYPE/IDENT[@text='Builder']][not(starts-with(./IDENT/@text,'set'))]"/>
+            <message key="matchxpath.match" value="A builder's setters are named set..., e.g. setPath(path)."/>
+        </module>
+        <!-- A builder that starts from another object is a static factory named from...: Builder.fromFoobar(foobar). -->
+        <module name="MatchXpath">
+            <property name="id" value="BuilderFactoryName"/>
+            <property name="query" value="//CLASS_DEF[./IDENT[@text='Builder']]/OBJBLOCK/METHOD_DEF[./MODIFIERS/LITERAL_STATIC][./TYPE//IDENT[@text='Builder']][not(starts-with(./IDENT/@text,'from'))]"/>
+            <message key="matchxpath.match" value="A static factory on a builder is named for its source: from..., e.g. Builder.fromFoobar(foobar)."/>
+        </module>
+        <!-- A builder is made with new Foobar.Builder(); no type offers a static builder() of its own. -->
+        <module name="MatchXpath">
+            <property name="id" value="NoStaticBuilderMethod"/>
+            <property name="query" value="//METHOD_DEF[./MODIFIERS/LITERAL_STATIC][./IDENT[@text='builder']]"/>
+            <message key="matchxpath.match" value="Make a builder with new Foobar.Builder() instead of a static builder() method."/>
+        </module>
+        <!--
+            JSON names are written out. In an entity read from JSON (@JsonDeserialize), every getter
+            carries @JsonProperty, or @JsonIgnore when it is not part of the JSON, and so does every
+            setter of its builder.
+        -->
+        <module name="MatchXpath">
+            <property name="id" value="JsonPropertyOnGetters"/>
+            <property name="query" value="//INTERFACE_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='JsonDeserialize']]/OBJBLOCK/METHOD_DEF[not(./MODIFIERS/LITERAL_DEFAULT)][matches(./IDENT/@text,'^(get|is)[A-Z]')][not(./MODIFIERS/ANNOTATION/IDENT[@text='JsonProperty' or @text='JsonIgnore'])]"/>
+            <message key="matchxpath.match" value="Name the JSON property of an entity getter with @JsonProperty(&quot;name&quot;), or mark it @JsonIgnore."/>
+        </module>
+        <module name="MatchXpath">
+            <property name="id" value="JsonPropertyOnSetters"/>
+            <property name="query" value="//INTERFACE_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='JsonDeserialize']]//CLASS_DEF[./IDENT[@text='Builder']]/OBJBLOCK/METHOD_DEF[starts-with(./IDENT/@text,'set')][not(./MODIFIERS/ANNOTATION/IDENT[@text='JsonProperty' or @text='JsonIgnore'])]"/>
+            <message key="matchxpath.match" value="Name the JSON property of a builder setter with @JsonProperty(&quot;name&quot;), as on its getter."/>
+        </module>
+        <!-- @JsonIgnore, like @Nullable and @Nonnull, is written above @Override. -->
+        <module name="MatchXpath">
+            <property name="id" value="JsonIgnoreBeforeOverride"/>
+            <property name="query" value="//MODIFIERS/ANNOTATION[./IDENT[@text='JsonIgnore']][preceding-sibling::ANNOTATION[./IDENT[@text='Override']]]"/>
+            <message key="matchxpath.match" value="Write @JsonIgnore above @Override."/>
+        </module>
+        <!-- toBuilder() is not part of an entity's JSON. -->
+        <module name="MatchXpath">
+            <property name="id" value="ToBuilderJsonIgnore"/>
+            <property name="query" value="//INTERFACE_DEF[.//ANNOTATION/IDENT[@text='JsonProperty']]/OBJBLOCK/METHOD_DEF[./IDENT[@text='toBuilder']][not(./MODIFIERS/ANNOTATION/IDENT[@text='JsonIgnore'])]"/>
+            <message key="matchxpath.match" value="Mark toBuilder() on a JSON entity with @JsonIgnore."/>
+        </module>
+
+        <!--
+            ======================================================================
+            Routes.
+            ======================================================================
+        -->
+
+        <!-- A route under /api/ names its HTTP methods. -->
+        <module name="MatchXpath">
+            <property name="id" value="ApiRouteMethods"/>
+            <property name="query" value="//ANNOTATION[./IDENT[@text='Route']][.//STRING_LITERAL[contains(@text,'/api/')]][not(./ANNOTATION_MEMBER_VALUE_PAIR[./IDENT[@text='methods']])]"/>
+            <message key="matchxpath.match" value="An API route names its HTTP methods: methods = GET."/>
+        </module>
+        <!-- The session comes after a route's path and body parameters; only the raw response and its context follow it. -->
+        <module name="MatchXpath">
+            <property name="id" value="SessionParameterLast"/>
+            <property name="query" value="//METHOD_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Route']]/PARAMETERS/PARAMETER_DEF[./TYPE/IDENT[@text='Session']]/following-sibling::PARAMETER_DEF[not(./TYPE/IDENT[@text='HttpResponse' or @text='AsyncContext'])]"/>
+            <message key="matchxpath.match" value="Put the Session parameter after a route's path and body parameters; only HttpResponse and AsyncContext follow it."/>
+        </module>
+
+        <!--
+            ======================================================================
+            Tests.
+            ======================================================================
+        -->
+
+        <!-- A test method is public. -->
+        <module name="MatchXpath">
+            <property name="id" value="TestMethodPublic"/>
+            <property name="query" value="//METHOD_DEF[./MODIFIERS/ANNOTATION/IDENT[@text='Test' or @text='ParameterizedTest']][not(./MODIFIERS/LITERAL_PUBLIC)]"/>
+            <message key="matchxpath.match" value="A test method is public."/>
+        </module>
+        <!-- JUnit's assertions are statically imported: assertEquals(...), not Assertions.assertEquals(...). -->
+        <module name="MatchXpath">
+            <property name="id" value="StaticImportAssertions"/>
+            <property name="query" value="//METHOD_CALL/DOT[./*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][(self::IDENT and @text='Assertions') or (self::DOT and ./*[last()][self::IDENT][@text='Assertions'])]]"/>
+            <message key="matchxpath.match" value="Statically import JUnit's assertions: assertEquals(...), not Assertions.assertEquals(...)."/>
+        </module>
+        <!--
+            Plain JUnit and Mockito: no Hamcrest or AssertJ matchers, no Mockito annotations or
+            extension (each test makes its own mocks with Mockito.mock), and no nested or
+            display-named tests.
+        -->
+        <!-- Mockito is called by its class name: Mockito.mock(...), ArgumentMatchers.eq(...). -->
+        <module name="IllegalImport">
+            <property name="id" value="MockitoByClassName"/>
+            <property name="regexp" value="true"/>
+            <property name="illegalClasses" value="^org\.mockito\.(Mockito|ArgumentMatchers)\.\w+$"/>
+        </module>
+        <module name="IllegalImport">
+            <property name="id" value="TestFrameworks"/>
+            <property name="regexp" value="true"/>
+            <property name="illegalPkgs" value="^org\.hamcrest.*, ^org\.assertj.*"/>
+            <property name="illegalClasses" value="^org\.mockito\.(Mock|InjectMocks|Spy|Captor)$, ^org\.mockito\.junit\.jupiter\..*, ^org\.junit\.jupiter\.api\.(Nested|DisplayName)$"/>
+        </module>
+
+        <!--
+            ======================================================================
             Statements and expressions.
             ======================================================================
         -->
@@ -463,7 +575,7 @@ an XPath query, it carries an id; a violation is reported under that id.
         <!-- Fields carry a trailing underscore, so "this." is never needed to tell them apart. -->
         <module name="MatchXpath">
             <property name="id" value="NoThisQualifier"/>
-            <property name="query" value="//DOT/*[1][self::LITERAL_THIS]"/>
+            <property name="query" value="//DOT/*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][self::LITERAL_THIS]"/>
             <message key="matchxpath.match" value="Do not qualify members with this; fields are told apart by their trailing underscore."/>
         </module>
         <!-- Local variables state their type. -->
@@ -485,31 +597,40 @@ an XPath query, it carries an id; a violation is reported under that id.
         -->
         <module name="MatchXpath">
             <property name="id" value="GuavaImmutableCollectors"/>
-            <property name="query" value="//METHOD_CALL[./DOT[./*[1][self::IDENT][@text='Collectors']]/*[last()][self::IDENT][@text='toList' or @text='toSet' or @text='toMap' or @text='toUnmodifiableList' or @text='toUnmodifiableSet' or @text='toUnmodifiableMap' or @text='toCollection']] | //METHOD_CALL[./DOT/*[last()][self::IDENT][@text='toList']][./ELIST[not(*)]]"/>
+            <property name="query" value="//METHOD_CALL[./DOT[./*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][self::IDENT][@text='Collectors']]/*[last()][self::IDENT][@text='toList' or @text='toSet' or @text='toMap' or @text='toUnmodifiableList' or @text='toUnmodifiableSet' or @text='toUnmodifiableMap' or @text='toCollection']] | //METHOD_CALL[./DOT/*[last()][self::IDENT][@text='toList']][./ELIST[not(*)]]"/>
             <message key="matchxpath.match" value="Collect with Guava: ImmutableList.toImmutableList(), ImmutableSet.toImmutableSet() or ImmutableMap.toImmutableMap()."/>
         </module>
         <!-- CONSTANT.equals(value), never value.equals(CONSTANT). EqualsAvoidNull above covers string literals. -->
         <module name="MatchXpath">
             <property name="id" value="ConstantOnTheLeftOfEquals"/>
-            <property name="query" value="//METHOD_CALL[./DOT/*[2][self::IDENT][@text='equals']][./ELIST/EXPR/*[1][(self::IDENT and matches(@text,'^[A-Z][A-Z0-9_]+$')) or (self::DOT and ./*[2][self::IDENT][matches(@text,'^[A-Z][A-Z0-9_]+$')])]][not(./DOT/*[1][(self::IDENT and matches(@text,'^[A-Z][A-Z0-9_]+$')) or (self::DOT and ./*[2][self::IDENT][matches(@text,'^[A-Z][A-Z0-9_]+$')])])]"/>
+            <property name="query" value="//METHOD_CALL[./DOT/*[last()][self::IDENT][@text='equals']][./ELIST/EXPR/*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][(self::IDENT and matches(@text,'^[A-Z][A-Z0-9_]+$')) or (self::DOT and ./*[last()][self::IDENT][matches(@text,'^[A-Z][A-Z0-9_]+$')])]][not(./DOT/*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][(self::IDENT and matches(@text,'^[A-Z][A-Z0-9_]+$')) or (self::DOT and ./*[last()][self::IDENT][matches(@text,'^[A-Z][A-Z0-9_]+$')])])]"/>
             <message key="matchxpath.match" value="Call equals() on the constant: CONSTANT.equals(value)."/>
         </module>
         <!-- "x == null", never "null == x". -->
         <module name="MatchXpath">
             <property name="id" value="NullOnTheRight"/>
-            <property name="query" value="//EQUAL/*[1][self::LITERAL_NULL] | //NOT_EQUAL/*[1][self::LITERAL_NULL]"/>
+            <property name="query" value="//EQUAL/*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][self::LITERAL_NULL] | //NOT_EQUAL/*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][self::LITERAL_NULL]"/>
             <message key="matchxpath.match" value="Write the null literal on the right: x == null."/>
         </module>
         <!-- Guava preconditions are statically imported and always carry a message. -->
         <module name="MatchXpath">
             <property name="id" value="StaticImportPreconditions"/>
-            <property name="query" value="//METHOD_CALL/DOT[./*[1][self::IDENT][@text='Preconditions']]"/>
+            <property name="query" value="//METHOD_CALL/DOT[./*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][self::IDENT][@text='Preconditions']]"/>
             <message key="matchxpath.match" value="Statically import Preconditions.checkNotNull, checkArgument and checkState."/>
         </module>
         <module name="MatchXpath">
             <property name="id" value="PreconditionMessage"/>
             <property name="query" value="//METHOD_CALL[./IDENT[@text='checkNotNull' or @text='checkState' or @text='checkArgument']][count(./ELIST/EXPR)=1]"/>
             <message key="matchxpath.match" value="A precondition must carry a message, e.g. checkNotNull(resource, &quot;Resource cannot be null.&quot;)."/>
+        </module>
+        <!--
+            A precondition's message is a sentence that ends in a full stop, "Path cannot be null.",
+            or a label that ends in the value, "Payload must be URL path safe: %s".
+        -->
+        <module name="MatchXpath">
+            <property name="id" value="PreconditionMessageEnding"/>
+            <property name="query" value="//METHOD_CALL[./IDENT[@text='checkNotNull' or @text='checkState' or @text='checkArgument']]/ELIST/EXPR[2]/STRING_LITERAL[not(matches(@text,'(\.|: %s)$'))]"/>
+            <message key="matchxpath.match" value="End a precondition message in a full stop, or in &quot;: %s&quot; for the value."/>
         </module>
         <module name="CatchParameterName">
             <property name="format" value="^[ef_]$"/>
@@ -581,6 +702,11 @@ an XPath query, it carries an id; a violation is reported under that id.
             <property name="format" value="^\s*\*\s*@(param|return)\b"/>
             <property name="message" value="Describe parameters and the return value in the Javadoc prose, not with @param or @return tags."/>
         </module>
+        <!-- Work left to do is not recorded in the code. -->
+        <module name="TodoComment">
+            <property name="id" value="NoTodoComment"/>
+            <property name="format" value="\b(TODO|FIXME|XXX)\b"/>
+        </module>
         <module name="InvalidJavadocPosition"/>
         <module name="JavadocMissingLeadingAsterisk"/>
         <module name="JavadocMissingWhitespaceAfterAsterisk"/>
@@ -588,7 +714,7 @@ an XPath query, it carries an id; a violation is reported under that id.
         <!-- Values are handed to the logger as arguments, not concatenated into the message. -->
         <module name="MatchXpath">
             <property name="id" value="NoLogConcatenation"/>
-            <property name="query" value="//METHOD_CALL[./DOT/*[1][self::IDENT][@text='LOG']]/ELIST/EXPR/PLUS[.//STRING_LITERAL][.//IDENT]"/>
+            <property name="query" value="//METHOD_CALL[./DOT/*[not(self::SINGLE_LINE_COMMENT or self::BLOCK_COMMENT_BEGIN)][1][self::IDENT][@text='LOG']]/ELIST/EXPR/PLUS[.//STRING_LITERAL][.//IDENT]"/>
             <message key="matchxpath.match" value="Pass values to the logger as arguments instead of concatenating them into the message."/>
         </module>
         <module name="RegexpSinglelineJava">
