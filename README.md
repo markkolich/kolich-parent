@@ -22,7 +22,7 @@ with the measurements behind each rule and a table of which check enforces what.
    <parent>
        <groupId>com.kolich</groupId>
        <artifactId>kolich-parent</artifactId>
-       <version>1.4.0</version>
+       <version>1.4.3</version>
    </parent>
    ```
 
