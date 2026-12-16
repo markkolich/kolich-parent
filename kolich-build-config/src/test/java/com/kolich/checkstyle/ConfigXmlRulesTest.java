@@ -142,4 +142,9 @@ public final class ConfigXmlRulesTest extends AbstractCheckTest {
         assertReportsMarkedLines(configFromConfigXml("MockitoByClassName"), "InputMockitoByClassName.java");
     }
 
+    @Test
+    public void chainedCallArgumentTest() throws Exception {
+        assertReportsMarkedLines(configFromConfigXml("ChainedCallArgument"), "InputChainedCallArgument.java");
+    }
+
 }

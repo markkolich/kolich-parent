@@ -84,6 +84,11 @@ public final class InputStyleStatements {
         return literalRight || nullLeft || identity || simplify;
     }
 
+    public boolean chains(
+            final String value) {
+        return value.contains(value.trim().strip()); // Violation: ChainedCallArgument
+    }
+
     public boolean simplifyReturn(
             final boolean flag) {
         if (flag) { // Violation: SimplifyBooleanReturn

@@ -584,6 +584,23 @@ an XPath query, it carries an id; a violation is reported under that id.
             <property name="query" value="//VARIABLE_DEF/TYPE/IDENT[@text='var']"/>
             <message key="matchxpath.match" value="Declare the type instead of using var."/>
         </module>
+        <!--
+            A call chain is not passed as an argument: each step is named as a final local, so
+            foobar(a.getB().getC()) becomes "final B b = a.getB();" then foobar(b.getC()). Left
+            alone: a single call (foobar(a.getB())); a two-call chain that starts at a type
+            (Instant.now().plusSeconds(1L)); builders and streams (a chain that ends in build(),
+            collect() or toList(), or holds builder(), newBuilder(), stream() or new); a call on
+            an Optional (optional.get().getB()); a two-call chain that unwraps an Optional
+            (a.getB().orElse(null), orElseGet() or orElseThrow()); a two-call chain that turns a
+            value into a string or a number (a.getB().toString(), a.getB().doubleValue() and the
+            rest of the Number, Boolean and Character ...Value() family, but not getValue()); and
+            the arguments of assertions and of LOG calls.
+        -->
+        <module name="MatchXpath">
+            <property name="id" value="ChainedCallArgument"/>
+            <property name="query" value="//*[self::METHOD_CALL or self::LITERAL_NEW or self::CTOR_CALL or self::SUPER_CTOR_CALL][not(./IDENT[starts-with(@text,'assert')])][not(./DOT/*[1][self::IDENT][@text='LOG'])]/ELIST/EXPR/METHOD_CALL[./DOT/METHOD_CALL][not(./DOT/METHOD_CALL/DOT/*[1][self::IDENT][matches(@text,'^[A-Z]')])][not(./DOT/IDENT[@text='build' or @text='collect' or @text='toList'])][not(.//DOT/IDENT[@text='builder' or @text='newBuilder' or @text='stream'])][not(.//DOT/LITERAL_NEW)][not(./DOT/METHOD_CALL[./DOT/IDENT[@text='get']][not(./ELIST/*)][not(./DOT/METHOD_CALL)])][not(./DOT/IDENT[@text='toString' or @text='intValue' or @text='longValue' or @text='doubleValue' or @text='floatValue' or @text='shortValue' or @text='byteValue' or @text='booleanValue' or @text='charValue'] and not(./DOT/METHOD_CALL/DOT/METHOD_CALL))][not(./DOT/IDENT[@text='orElse' or @text='orElseGet' or @text='orElseThrow'] and not(./DOT/METHOD_CALL/DOT/METHOD_CALL))]"/>
+            <message key="matchxpath.match" value="Do not pass a call chain as an argument: name each step as a final local."/>
+        </module>
         <!-- Guava's immutable collections and factories instead of the JDK constructors. -->
         <module name="IllegalInstantiation">
             <property name="classes" value="java.util.ArrayList, java.util.LinkedList, java.util.HashMap, java.util.LinkedHashMap, java.util.TreeMap, java.util.HashSet, java.util.LinkedHashSet, java.util.TreeSet"/>

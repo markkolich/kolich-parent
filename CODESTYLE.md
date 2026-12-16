@@ -352,6 +352,14 @@ public FoobarResponse getFoobar(
 - **Interface and abstract methods declare `final` parameters too.** *checked*
 - **The type is always written out.** `var` is never used. *checked*
 - **A local is initialised where it is declared.** *habit*
+- **A call chain is not passed as an argument.** Each step gets a named `final` local:
+  `final HttpRequest request = context.getRequest();` then `isAllowed(request.getHeader(HOST))`,
+  not `isAllowed(context.getRequest().getHeader(HOST))`. Don't be afraid of local variables.
+  A single call as an argument is fine, and so are a two-call chain from a type
+  (`Instant.now().plusSeconds(1L)`), builders and streams, a call on an `Optional`
+  (`client.get().getId()`), an `Optional` unwrapped (`a.getB().orElse(null)`), a value turned
+  into a string or a number (`a.getB().toString()`, `a.getB().doubleValue()`), and the
+  arguments of assertions and `LOG` calls. *checked as an argument; chains elsewhere are a habit*
 
 ### Preconditions and null
 
@@ -662,6 +670,7 @@ marked (PMD) are PMD rules.
 | Order inside a type | `DeclarationOrder`, `ConstructorsDeclarationGrouping`, `FieldDeclarationsShouldBeAtStartOfClass` (PMD), `PrivateMethodsLast` |
 | Fields assigned in the constructor | `InstanceFieldAssignedInConstructor` |
 | Everything is `final`; types written out | `FinalParameters`, `FinalParametersWithoutBody`, `FinalLocalVariable`, `NoVar` |
+| No call chain as an argument | `ChainedCallArgument` |
 | Preconditions | `StaticImportPreconditions`, `PreconditionMessage`, `PreconditionMessageEnding`, `PreconditionParagraph` |
 | `null` and `equals` | `NullableReturn`, `NullOnTheRight`, `EqualsAvoidNull`, `ConstantOnTheLeftOfEquals`, `LiteralsFirstInComparisons` (PMD) |
 | Conditional expressions | `NoNestedTernary`, `ConditionalWrap` |
